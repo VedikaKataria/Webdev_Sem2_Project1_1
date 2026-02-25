@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Donor Finder App</title>
+    <!-- Modern Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- React & ReactDOM (UMD Build) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- Babel for inline JSX compilation -->
+    <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <!-- Note: If you face CORS issues loading app.js via file://, run a local server (e.g. npx serve, python -m http.server, or Live Server) -->
+    <!-- Alternatively, we are inlining the script here to ensure it works double-clicking the HTML file -->
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const bloodGroups = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
+
+        // Helper function to reliably assign a blood group based on user ID
+        const getBloodGroup = (id) => bloodGroups[id % bloodGroups.length];
+
+        function App() {
+            const [donors, setDonors] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [error, setError] = useState(null);
+            const [filterGroup, setFilterGroup] = useState("All");
+            const [filterCity, setFilterCity] = useState("All");
+            const [filterAvailability, setFilterAvailability] = useState("All");
+            const [requests, setRequests] = useState({});
+
+            useEffect(() => {
+                setLoading(true);
+                fetch("https://jsonplaceholder.typicode.com/users")
+                    .then(res => {
+                        if (!res.ok) throw new Error("Failed to fetch data");
+                        return res.json();
+                    })
+                    .then(data => {
+                        const mappedDonors = data.map(user => ({
+                            id: user.id,
+                            name: user.name,
+                            bloodGroup: getBloodGroup(user.id),
+                            city: user.address.city,
+                            available: user.id % 3 !== 0 // 2/3 availability for mock data
+                        }));
+                        setDonors(mappedDonors);
+                        setLoading(false);
+                    })
+                    .catch(err => {
+                        setError(err.message);
+                        setLoading(false);
+                    });
+            }, []);
+
+            const handleRequest = (id) => {
+                setRequests(prev => ({ ...prev, [id]: true }));
+            };
+
+            const uniqueCities = Array.from(new Set(donors.map(d => d.city))).sort();
+
+            const filteredDonors = donors.filter(d => {
+                const groupMatch = filterGroup === "All" || d.bloodGroup === filterGroup;
+                const cityMatch = filterCity === "All" || d.city === filterCity;
+
+                let availabilityMatch = true;
+                if (filterAvailability === "Available") availabilityMatch = d.available;
+                if (filterAvailability === "Unavailable") availabilityMatch = !d.available;
+
+                return groupMatch && cityMatch && availabilityMatch;
+            });
+
+            return (
+                <div className="container">
+                    <header className="header">
+                        <h1>🩸 Blood Donor Finder</h1>
+                        <p>Find and request blood donors in your area instantly.</p>
+                    </header>
+
+                    <div className="controls">
+                        <div className="filters-container" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+                            <div className="filter-group">
+                                <label htmlFor="blood-filter">Filter by Blood Group:</label>
+                                <select
+                                    id="blood-filter"
+                                    value={filterGroup}
+                                    onChange={(e) => setFilterGroup(e.target.value)}
+                                >
+                                    <option value="All">All Blood Groups</option>
+                                    {bloodGroups.map(bg => (
+                                        <option key={bg} value={bg}>{bg}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="filter-group">
+                                <label htmlFor="city-filter">Filter by City:</label>
+                                <select
+                                    id="city-filter"
+                                    value={filterCity}
+                                    onChange={(e) => setFilterCity(e.target.value)}
+                                >
+                                    <option value="All">All Cities</option>
+                                    {uniqueCities.map(city => (
+                                        <option key={city} value={city}>{city}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="filter-group">
+                                <label htmlFor="availability-filter">Availability:</label>
+                                <select
+                                    id="availability-filter"
+                                    value={filterAvailability}
+                                    onChange={(e) => setFilterAvailability(e.target.value)}
+                                >
+                                    <option value="All">All Donors</option>
+                                    <option value="Available">Available Only</option>
+                                    <option value="Unavailable">Unavailable</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {!loading && !error && (
+                            <div className="stats">
+                                <span className="badge">{filteredDonors.length}</span> Available Donors
+                            </div>
+                        )}
+                    </div>
+
+                    {loading && (
+                        <div className="loading-state">
+                            <div className="spinner"></div>
+                            <p>Loading donors data...</p>
+                        </div>
+                    )}
+
+                    {error && (
+                        <div className="error-state">
+                            <p>⚠️ {error}</p>
+                        </div>
+                    )}
+
+                    {!loading && !error && filteredDonors.length === 0 && (
+                        <div className="empty-state">
+                            <p>No donors found matching the selected filters.</p>
+                        </div>
+                    )}
+
+                    {!loading && !error && filteredDonors.length > 0 && (
+                        <div className="donors-grid">
+                            {filteredDonors.map(donor => (
+                                <div className="card" key={donor.id}>
+                                    <div className="card-header">
+                                        <div className="avatar">{donor.name.charAt(0)}</div>
+                                        <div>
+                                            <h3>{donor.name}</h3>
+                                        </div>
+                                    </div>
+                                    <div className="card-body">
+                                        <div className="info-row">
+                                            <span className="label">Blood Group:</span>
+                                            <span className={`blood-badge type-${donor.bloodGroup.replace('+', 'pos').replace('-', 'neg')}`}>
+                                                {donor.bloodGroup}
+                                            </span>
+                                        </div>
+                                        <div className="info-row">
+                                            <span className="label">Location:</span>
+                                            <span className="city-info">📍 {donor.city}</span>
+                                        </div>
+                                        <div className="info-row">
+                                            <span className="label">Availability:</span>
+                                            {donor.available ? (
+                                                <span className="availability-badge">Available Now</span>
+                                            ) : (
+                                                <span className="availability-badge" style={{ backgroundColor: 'rgba(239, 68, 68, 0.15)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                                                    Unavailable
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="card-footer">
+                                        <button
+                                            className={`btn ${requests[donor.id] ? 'btn-success' : 'btn-primary'}`}
+                                            onClick={() => handleRequest(donor.id)}
+                                            disabled={requests[donor.id] || !donor.available}
+                                            style={!donor.available && !requests[donor.id] ? { opacity: 0.5, cursor: 'not-allowed', background: '#450a0a', boxShadow: 'none' } : {}}
+                                        >
+                                            {requests[donor.id] ? 'Request Sent ✅' : 'Request Help'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
