@@ -5,29 +5,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blood Donor Finder App</title>
-    <!-- Modern Google Font -->
+    
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 
-    <!-- React & ReactDOM (UMD Build) -->
+    
     <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
 
-    <!-- Babel for inline JSX compilation -->
+   
     <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 </head>
 
 <body>
     <div id="root"></div>
 
-    <!-- Note: If you face CORS issues loading app.js via file://, run a local server (e.g. npx serve, python -m http.server, or Live Server) -->
-    <!-- Alternatively, we are inlining the script here to ensure it works double-clicking the HTML file -->
+    
     <script type="text/babel">
         const { useState, useEffect } = React;
 
         const bloodGroups = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
 
-        // Helper function to reliably assign a blood group based on user ID
+        // Blood group assigned based on ID
         const getBloodGroup = (id) => bloodGroups[id % bloodGroups.length];
 
         function App() {
@@ -52,7 +51,7 @@
                             name: user.name,
                             bloodGroup: getBloodGroup(user.id),
                             city: user.address.city,
-                            available: user.id % 3 !== 0 // 2/3 availability for mock data
+                            available: user.id % 3 !== 0 
                         }));
                         setDonors(mappedDonors);
                         setLoading(false);
